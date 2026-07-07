@@ -1,0 +1,4 @@
+object_id: Object_P6001_02
+description: Laptop
+start_bid: 38
+auction_duration: 30

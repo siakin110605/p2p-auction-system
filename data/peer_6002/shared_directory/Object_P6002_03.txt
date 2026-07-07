@@ -1,0 +1,4 @@
+object_id: Object_P6002_03
+description: Watch
+start_bid: 79
+auction_duration: 94

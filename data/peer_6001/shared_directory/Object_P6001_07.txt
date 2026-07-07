@@ -1,0 +1,4 @@
+object_id: Object_P6001_07
+description: Mouse
+start_bid: 440
+auction_duration: 111

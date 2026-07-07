@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Auction House - Peer Dashboard</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <h1><span>Auction House</span> &middot; Peer</h1>
+  <div class="user-bar" id="user-bar"></div>
+</header>
+
+<main>
+  <div class="login-wrap" id="login-wrap">
+    <div class="login-card">
+      <div class="tabs">
+        <button id="tab-login" class="active">Login</button>
+        <button id="tab-register">Register</button>
+      </div>
+      <h2 id="form-title">Login</h2>
+      <div class="form-msg" id="form-msg"></div>
+      <label>Username</label>
+      <input id="auth-username" autocomplete="username">
+      <label>Password</label>
+      <input id="auth-password" type="password" autocomplete="current-password">
+      <button class="btn-accent" id="auth-submit" style="width:100%">Login</button>
+    </div>
+  </div>
+
+  <div class="dashboard" id="dashboard">
+    <div class="slots" id="slots"></div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>My Inventory</h2>
+        <div id="items-list"></div>
+
+        <div class="sell-form">
+          <label>List a new item</label>
+          <input id="sell-description" placeholder="Description (e.g. Laptop)">
+          <input id="sell-start-bid" type="number" placeholder="Start bid" min="1">
+          <input id="sell-duration" type="number" placeholder="Duration (seconds)" min="10">
+          <div class="form-msg" id="sell-msg"></div>
+          <button class="btn-accent" id="sell-submit">List item</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Activity Feed</h2>
+        <div class="log-panel" id="log-panel"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+let state = { logged_in: false };
+
+function repClass(score) {
+  if (score >= 0.7) return 'good';
+  if (score >= 0.4) return 'mid';
+  return 'bad';
+}
+
+function setTab(tab) {
+  document.getElementById('tab-login').classList.toggle('active', tab === 'login');
+  document.getElementById('tab-register').classList.toggle('active', tab === 'register');
+  document.getElementById('form-title').textContent = tab === 'login' ? 'Login' : 'Register';
+  document.getElementById('auth-submit').textContent = tab === 'login' ? 'Login' : 'Create account';
+  document.getElementById('auth-submit').dataset.mode = tab;
+  document.getElementById('form-msg').textContent = '';
+}
+
+document.getElementById('tab-login').onclick = () => setTab('login');
+document.getElementById('tab-register').onclick = () => setTab('register');
+document.getElementById('auth-submit').dataset.mode = 'login';
+
+document.getElementById('auth-submit').onclick = async () => {
+  const mode = document.getElementById('auth-submit').dataset.mode;
+  const username = document.getElementById('auth-username').value.trim();
+  const password = document.getElementById('auth-password').value;
+  const msg = document.getElementById('form-msg');
+  if (!username || !password) {
+    msg.textContent = 'Enter a username and password.';
+    msg.className = 'form-msg err';
+    return;
+  }
+  const res = await fetch(`/api/${mode}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password })
+  });
+  const data = await res.json();
+  if (data.ok) {
+    msg.textContent = mode === 'register' ? 'Registered. You can log in now.' : 'Logged in.';
+    msg.className = 'form-msg ok';
+    if (mode === 'register') setTab('login');
+    refresh();
+  } else {
+    msg.textContent = data.message || 'Something went wrong.';
+    msg.className = 'form-msg err';
+  }
+};
+
+async function logout() {
+  await fetch('/api/logout', { method: 'POST' });
+  refresh();
+}
+
+function renderUserBar() {
+  const bar = document.getElementById('user-bar');
+  if (!state.logged_in) { bar.innerHTML = ''; return; }
+  const rep = state.profile.reputation_score;
+  bar.innerHTML = `
+    <span>${state.username}</span>
+    <span class="rep-badge ${repClass(rep)}">rep ${rep.toFixed(3)}</span>
+    <span>sold ${state.profile.num_auctions_seller} &middot; bought ${state.profile.num_auctions_bidder}</span>
+    <span>port ${state.peer_port}</span>
+    <button class="btn-ghost" onclick="logout()">Logout</button>`;
+}
+
+async function placeBid(slotId) {
+  const input = document.getElementById(`bid-input-${slotId}`);
+  const amount = parseFloat(input.value);
+  if (!amount || amount <= 0) return;
+  const res = await fetch('/api/bid', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ slot_id: slotId, amount })
+  });
+  const data = await res.json();
+  input.value = '';
+  input.placeholder = data.message;
+  refresh();
+}
+
+function renderSlots(slots) {
+  const container = document.getElementById('slots');
+  container.innerHTML = '';
+  slots.forEach(slot => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    if (!slot.active) {
+      card.innerHTML = `
+        <div class="slot-title"><strong>Slot ${slot.slot_id}</strong><span class="badge idle">Idle</span></div>
+        <div class="empty-slot">No active auction</div>`;
+    } else {
+      const isMine = slot.seller_token === state.token;
+      const pct = slot.duration > 0 ? Math.max(0, Math.min(100, (slot.remaining / slot.duration) * 100)) : 0;
+      card.innerHTML = `
+        <div class="slot-title"><strong>Slot ${slot.slot_id}</strong>
+          <span class="badge ${isMine ? 'mine' : 'live'}">${isMine ? 'Your item' : 'Live'}</span></div>
+        <div class="slot-desc">${slot.object_id} &middot; ${slot.description}</div>
+        <div class="bid-row">
+          <div><div class="bid-amount">${slot.current_bid.toFixed(2)}</div><div class="bid-label">current bid</div></div>
+        </div>
+        <div class="progress"><div style="width:${pct}%"></div></div>
+        <div class="slot-meta"><span>${Math.max(0, slot.remaining).toFixed(0)}s left of ${slot.duration}s</span></div>
+        ${isMine ? '' : `
+        <div class="bid-form">
+          <input id="bid-input-${slot.slot_id}" type="number" step="0.01" placeholder="Your bid">
+          <button class="btn-accent" onclick="placeBid(${slot.slot_id})">Bid</button>
+        </div>`}`;
+    }
+    container.appendChild(card);
+  });
+}
+
+function renderItems(items) {
+  const list = document.getElementById('items-list');
+  if (!items.length) {
+    list.innerHTML = '<div class="empty-row">No items in your shared directory yet</div>';
+    return;
+  }
+  list.innerHTML = items.map(it => `
+    <div class="item-row">
+      <span>${it.object_id} &middot; ${it.description}</span>
+      <span class="item-tag ${it.mine ? 'mine' : ''}">${it.mine ? 'for sale' : 'owned'}</span>
+    </div>`).join('');
+}
+
+function renderLog(events) {
+  const panel = document.getElementById('log-panel');
+  panel.innerHTML = events.map(line => `<div>${line}</div>`).join('') || '<div class="muted">No activity yet</div>';
+}
+
+document.getElementById('sell-submit').onclick = async () => {
+  const description = document.getElementById('sell-description').value.trim() || 'Item';
+  const start_bid = parseInt(document.getElementById('sell-start-bid').value || '10', 10);
+  const auction_duration = parseInt(document.getElementById('sell-duration').value || '60', 10);
+  const msg = document.getElementById('sell-msg');
+  const res = await fetch('/api/sell', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ description, start_bid, auction_duration })
+  });
+  const data = await res.json();
+  msg.textContent = data.ok ? `Listed as ${data.object_id}` : (data.message || 'Failed to list item');
+  msg.className = data.ok ? 'form-msg ok' : 'form-msg err';
+  document.getElementById('sell-description').value = '';
+  document.getElementById('sell-start-bid').value = '';
+  document.getElementById('sell-duration').value = '';
+  refresh();
+};
+
+async function refresh() {
+  try {
+    const res = await fetch('/api/state');
+    const data = await res.json();
+    state = data;
+    document.getElementById('login-wrap').classList.toggle('hidden', data.logged_in);
+    document.getElementById('dashboard').classList.toggle('visible', data.logged_in);
+    renderUserBar();
+    if (data.logged_in) {
+      renderSlots(data.auctions);
+      renderItems(data.items);
+      renderLog(data.events);
+    }
+  } catch (e) {
+    console.error('refresh failed', e);
+  }
+}
+
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>

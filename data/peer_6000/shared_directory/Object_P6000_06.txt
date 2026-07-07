@@ -1,0 +1,4 @@
+object_id: Object_P6000_06
+description: Mouse
+start_bid: 114
+auction_duration: 86

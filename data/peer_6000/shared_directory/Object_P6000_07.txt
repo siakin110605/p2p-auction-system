@@ -1,0 +1,4 @@
+object_id: Object_P6000_07
+description: Laptop
+start_bid: 145
+auction_duration: 42

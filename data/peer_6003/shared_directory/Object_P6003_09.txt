@@ -1,0 +1,4 @@
+object_id: Object_P6003_09
+description: Phone
+start_bid: 73
+auction_duration: 93

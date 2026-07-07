@@ -1,0 +1,4 @@
+object_id: Object_P6000_03
+description: Phone
+start_bid: 81
+auction_duration: 85

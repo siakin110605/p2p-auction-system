@@ -1,0 +1,4 @@
+object_id: Object_P6004_01
+description: Phone
+start_bid: 469
+auction_duration: 112

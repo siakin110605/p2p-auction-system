@@ -1,0 +1,4 @@
+object_id: Object_P6001_04
+description: Speaker
+start_bid: 471
+auction_duration: 38

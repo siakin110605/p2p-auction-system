@@ -1,0 +1,4 @@
+object_id: Object_P6003_02
+description: Monitor
+start_bid: 191
+auction_duration: 61

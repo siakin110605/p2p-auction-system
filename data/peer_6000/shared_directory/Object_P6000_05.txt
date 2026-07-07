@@ -1,0 +1,4 @@
+object_id: Object_P6000_05
+description: Keyboard
+start_bid: 64
+auction_duration: 115

@@ -1,0 +1,4 @@
+object_id: Object_P6003_08
+description: Speaker
+start_bid: 383
+auction_duration: 34

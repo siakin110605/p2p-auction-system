@@ -1,0 +1,4 @@
+object_id: Object_P6000_04
+description: Monitor
+start_bid: 25
+auction_duration: 73

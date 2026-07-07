@@ -1,0 +1,4 @@
+object_id: Object_P6002_02
+description: Camera
+start_bid: 44
+auction_duration: 120

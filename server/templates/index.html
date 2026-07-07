@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Auction House - Server Monitor</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <h1><span>Auction House</span> &middot; Server Monitor</h1>
+  <div class="live-dot">Live, updates every 2s</div>
+</header>
+
+<main>
+  <div class="slots" id="slots"></div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h2>Registered Users</h2>
+      <table id="users-table">
+        <thead>
+          <tr><th></th><th>Username</th><th>Reputation</th><th>As Seller</th><th>As Bidder</th></tr>
+        </thead>
+        <tbody id="users-body"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>Pending Queue</h2>
+      <table id="queue-table">
+        <thead>
+          <tr><th>Object</th><th>Description</th><th>Start Bid</th><th>Seller</th></tr>
+        </thead>
+        <tbody id="queue-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Activity Log</h2>
+    <div class="log-panel" id="log-panel"></div>
+  </div>
+</main>
+
+<script>
+function repClass(score) {
+  if (score >= 0.7) return 'good';
+  if (score >= 0.4) return 'mid';
+  return 'bad';
+}
+
+function renderSlots(slots) {
+  const container = document.getElementById('slots');
+  container.innerHTML = '';
+  slots.forEach(slot => {
+    const card = document.createElement('div');
+    card.className = 'card slot-card';
+    if (!slot.active) {
+      card.innerHTML = `
+        <div class="slot-title"><strong>Slot ${slot.slot_id}</strong><span class="badge idle">Idle</span></div>
+        <div class="empty-slot">No active auction</div>`;
+    } else {
+      const pct = slot.duration > 0 ? Math.max(0, Math.min(100, (slot.remaining / slot.duration) * 100)) : 0;
+      card.innerHTML = `
+        <div class="slot-title"><strong>Slot ${slot.slot_id}</strong><span class="badge live">Live</span></div>
+        <div class="slot-desc">${slot.object_id} &middot; ${slot.description}</div>
+        <div class="bid-row">
+          <div><div class="bid-amount">${slot.current_bid.toFixed(2)}</div><div class="bid-label">current bid</div></div>
+          <div style="text-align:right"><div>${slot.highest_bidder || 'none yet'}</div><div class="bid-label">highest bidder</div></div>
+        </div>
+        <div class="progress"><div style="width:${pct}%"></div></div>
+        <div class="slot-meta">
+          <span>${Math.max(0, slot.remaining).toFixed(0)}s left of ${slot.duration}s</span>
+          <span>Seller: ${slot.seller} &middot; ${slot.num_bidders} bidder(s)</span>
+        </div>`;
+    }
+    container.appendChild(card);
+  });
+}
+
+function renderUsers(users) {
+  const body = document.getElementById('users-body');
+  if (!users.length) {
+    body.innerHTML = '<tr><td colspan="5" class="empty-row">No registered users yet</td></tr>';
+    return;
+  }
+  body.innerHTML = users.map(u => `
+    <tr>
+      <td><span class="dot ${u.online ? 'on' : 'off'}"></span></td>
+      <td>${u.username}</td>
+      <td><span class="rep ${repClass(u.reputation_score)}">${u.reputation_score.toFixed(3)}</span></td>
+      <td>${u.num_auctions_seller}</td>
+      <td>${u.num_auctions_bidder}</td>
+    </tr>`).join('');
+}
+
+function renderQueue(queue) {
+  const body = document.getElementById('queue-body');
+  if (!queue.length) {
+    body.innerHTML = '<tr><td colspan="4" class="empty-row">Queue is empty</td></tr>';
+    return;
+  }
+  body.innerHTML = queue.map(q => `
+    <tr>
+      <td>${q.object_id}</td>
+      <td>${q.description}</td>
+      <td>${q.start_bid}</td>
+      <td>${q.seller}</td>
+    </tr>`).join('');
+}
+
+function renderLog(log) {
+  const panel = document.getElementById('log-panel');
+  panel.innerHTML = log.map(line => `<div>${line}</div>`).join('') || '<div class="muted">No activity yet</div>';
+}
+
+async function refresh() {
+  try {
+    const res = await fetch('/api/state');
+    const data = await res.json();
+    renderSlots(data.slots);
+    renderUsers(data.users);
+    renderQueue(data.queue);
+    renderLog(data.log);
+  } catch (e) {
+    console.error('refresh failed', e);
+  }
+}
+
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>

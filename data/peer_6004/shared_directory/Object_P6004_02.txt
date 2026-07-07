@@ -1,0 +1,4 @@
+object_id: Object_P6004_02
+description: Headphones
+start_bid: 127
+auction_duration: 120

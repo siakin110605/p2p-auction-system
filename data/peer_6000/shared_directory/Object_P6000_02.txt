@@ -1,0 +1,4 @@
+object_id: Object_P6000_02
+description: Watch
+start_bid: 131
+auction_duration: 114

@@ -1,0 +1,4 @@
+object_id: Object_P6003_03
+description: Headphones
+start_bid: 83
+auction_duration: 60
