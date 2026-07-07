@@ -104,18 +104,15 @@ happen during a normal run.
 
 ## Screenshots
 
-Add screenshots of your own run under `docs/screenshots/` and reference them
-here, for example:
+*Peer dashboard: two live auction slots with bidding, an inventory list, and
+a live activity feed*
 
-- Peer dashboard: logged in, two live auction slots with progress bars, your
-  own inventory, and the activity feed
-- Server admin dashboard: both slots, the registered users table with
-  reputation scores, the pending queue, and the live log
-
-```markdown
 ![Peer dashboard](docs/screenshots/peer-dashboard.png)
+
+*Server admin dashboard: both slots, registered users with reputation
+scores, the pending queue, and the live activity log*
+
 ![Admin dashboard](docs/screenshots/admin-dashboard.png)
-```
 
 ## Installation
 
